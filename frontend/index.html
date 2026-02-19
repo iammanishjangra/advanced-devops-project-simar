@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simapreet Singh | DevOps Project</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Simapreet Singh</h1>
+            <p class="subtitle">DevOps Engineer Intern</p>
+        </header>
+
+        <main class="card">
+            <h2>System Status</h2>
+            <div id="api-status" class="loading">Checking backend connection...</div>
+            <div id="project-info"></div>
+        </main>
+
+        <footer>
+            <p>Home Lab: Lenovo ThinkCentre | Powered by Docker</p>
+        </footer>
+    </div>
+
+    <script>
+        // Fetches data from the backend through the Nginx reverse proxy
+        async function checkBackend() {
+            try {
+                const response = await fetch('/api/v1/info');
+                const data = await response.json();
+                
+                const statusDiv = document.getElementById('api-status');
+                statusDiv.innerText = "Backend Connected: SUCCESS ✅";
+                statusDiv.className = "success";
+                
+                document.getElementById('project-info').innerHTML = `
+                    <p><strong>Project:</strong> ${data.project}</p>
+                    <p><strong>Version:</strong> ${data.version}</p>
+                `;
+            } catch (error) {
+                const statusDiv = document.getElementById('api-status');
+                statusDiv.innerText = "Backend Connection: FAILED ❌";
+                statusDiv.className = "error";
+            }
+        }
+
+        checkBackend();
+    </script>
+</body>
+</html>

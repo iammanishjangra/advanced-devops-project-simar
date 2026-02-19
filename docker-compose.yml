@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # 1. Frontend Service (Serves your index.html and style.css)
+  frontend:
+    build: ./frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - devops-network
+
+  # 2. Backend Service (Node.js API)
+  backend:
+    build: ./backend
+    expose:
+      - "3000"
+    env_file: ./backend/.env
+    depends_on:
+      - db
+    networks:
+      - devops-network
+
+  # 3. Database Service (MySQL)
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: your_password
+      MYSQL_DATABASE: your_database_name
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - devops-network
+
+# Define a custom network for container-to-container communication
+networks:
+  devops-network:
+    driver: bridge
+
+# Persist database data even if containers are stopped
+volumes:
+  db_data:
