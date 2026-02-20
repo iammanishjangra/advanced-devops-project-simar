@@ -1,46 +1,52 @@
 version: '3.8'
 
 services:
-  # 1. Frontend Service (Serves your index.html and style.css)
   frontend:
     build: ./frontend
+    restart: on-failure
+    networks:
+      - devops-network
+
+  backend:
+    build: ./backend
+    restart: on-failure
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy # Part 3: Wait for DB to be 'Healthy'
+    networks:
+      - devops-network
+
+  db:
+    image: mysql:8.0
+    restart: always # Part 3: Restart policy
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck: # Part 3: Healthcheck requirement
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+    networks:
+      - devops-network
+
+  nginx:
+    image: nginx:alpine
     ports:
       - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
     depends_on:
+      - frontend
       - backend
     networks:
       - devops-network
 
-  # 2. Backend Service (Node.js API)
-  backend:
-    build: ./backend
-    expose:
-      - "3000"
-    env_file: ./backend/.env
-    depends_on:
-      - db
-    networks:
-      - devops-network
-
-  # 3. Database Service (MySQL)
-  db:
-    image: mysql:8.0
-    restart: always
-    environment:
-      MYSQL_ROOT_PASSWORD: your_password
-      MYSQL_DATABASE: your_database_name
-    ports:
-      - "3306:3306"
-    volumes:
-      - db_data:/var/lib/mysql
-    networks:
-      - devops-network
-
-# Define a custom network for container-to-container communication
 networks:
   devops-network:
     driver: bridge
 
-# Persist database data even if containers are stopped
 volumes:
   db_data:
