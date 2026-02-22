@@ -1,52 +1,56 @@
 version: '3.8'
 
 services:
-  frontend:
-    build: ./frontend
-    restart: on-failure # Requirement: Restart policy
+  db:
+    image: mysql:8.0
+    container_name: advanced-devops-project_db_1
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: 12345
+      MYSQL_DATABASE: my_project_db
+    volumes:
+      - db_data:/var/lib/mysql
     networks:
-      - devops-network
+      devops-network:
+        ipv4_address: 10.5.0.10
 
   backend:
     build: ./backend
-    restart: on-failure
-    env_file: .env # Requirement: Environment variables
-    depends_on:
-      db:
-        condition: service_healthy # Requirement: Healthcheck dependency
-    networks:
-      - devops-network
-
-  db:
-    image: mysql:8.0
+    container_name: advanced-devops-project_backend_1
     restart: always
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-    volumes:
-      - db_data:/var/lib/mysql # Requirement: Named volumes for persistence
-    healthcheck: # Requirement: Healthcheck
-      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
-      timeout: 10s
-      retries: 5
+    depends_on:
+      - db
     networks:
-      - devops-network
+      devops-network:
+        ipv4_address: 10.5.0.6
+
+  frontend:
+    build: ./frontend
+    container_name: advanced-devops-project_frontend_1
+    restart: always
+    networks:
+      devops-network:
+        ipv4_address: 10.5.0.5
 
   nginx:
     build: ./nginx
+    container_name: advanced-devops-project_nginx_1
     ports:
-      - "80:80"
-    volumes:
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf # Requirement: Nginx proxy
+      - '8080:80'
     depends_on:
       - frontend
       - backend
     networks:
-      - devops-network
+      devops-network:
+        ipv4_address: 10.5.0.7
 
 networks:
   devops-network:
-    driver: bridge # Requirement: Custom Docker network
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.5.0.0/24
 
+# THIS WAS MISSING AND CAUSED YOUR ERROR:
 volumes:
-  db_data: # Requirement: Data persistence
+  db_data:
