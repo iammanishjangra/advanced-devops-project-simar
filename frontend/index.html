@@ -2,51 +2,59 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simapreet Singh | DevOps Project</title>
+    <title>Welcome Portal | DevOps Project</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>Simapreet Singh</h1>
-            <p class="subtitle">DevOps Engineer Intern</p>
-        </header>
+    <div class="card">
+        <div id="input-screen">
+            <h1>DevOps Portal</h1>
+            <p>Enter your name to join the database</p>
+            <form id="nameForm">
+                <input type="text" id="userName" placeholder="Your Name" required>
+                <button type="submit">Join Now</button>
+            </form>
+            <p id="status" style="color: red; margin-top: 10px;"></p>
+        </div>
 
-        <main class="card">
-            <h2>System Status</h2>
-            <div id="api-status" class="loading">Checking backend connection...</div>
-            <div id="project-info"></div>
-        </main>
-
-        <footer>
-            <p>Home Lab: Lenovo ThinkCentre | Powered by Docker</p>
-        </footer>
+        <div id="welcome-screen" style="display: none;">
+            <h1 id="welcome-msg"></h1>
+            <p>Your name has been orchestrated and saved to MySQL.</p>
+            <button onclick="location.reload()">Go Back</button>
+        </div>
     </div>
 
     <script>
-        // Fetches data from the backend through the Nginx reverse proxy
-        async function checkBackend() {
-            try {
-                const response = await fetch('/api/v1/info');
-                const data = await response.json();
-                
-                const statusDiv = document.getElementById('api-status');
-                statusDiv.innerText = "Backend Connected: SUCCESS ✅";
-                statusDiv.className = "success";
-                
-                document.getElementById('project-info').innerHTML = `
-                    <p><strong>Project:</strong> ${data.project}</p>
-                    <p><strong>Version:</strong> ${data.version}</p>
-                `;
-            } catch (error) {
-                const statusDiv = document.getElementById('api-status');
-                statusDiv.innerText = "Backend Connection: FAILED ❌";
-                statusDiv.className = "error";
-            }
-        }
+        const nameForm = document.getElementById('nameForm');
+        const inputScreen = document.getElementById('input-screen');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const welcomeMsg = document.getElementById('welcome-msg');
+        const status = document.getElementById('status');
 
-        checkBackend();
+        nameForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('userName').value;
+
+            try {
+                // Route through Nginx proxy to Backend
+                const res = await fetch('/api/v1/process', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ input: name })
+                });
+                
+                if (res.ok) {
+                    // Logic: Switch pages on success
+                    welcomeMsg.innerText = `Welcome, ${name}!`;
+                    inputScreen.style.display = 'none';
+                    welcomeScreen.style.display = 'block';
+                } else {
+                    status.innerText = "Error: Could not save to Database.";
+                }
+            } catch (err) {
+                status.innerText = "Backend Connection: FAILED";
+            }
+        };
     </script>
 </body>
 </html>

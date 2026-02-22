@@ -1,56 +1,56 @@
 version: '3.8'
 
 services:
-  db:
-    image: mysql:8.0
-    container_name: advanced-devops-project_db_1
-    restart: always
-    environment:
-      MYSQL_ROOT_PASSWORD: 12345
-      MYSQL_DATABASE: my_project_db
-    volumes:
-      - db_data:/var/lib/mysql
-    networks:
-      devops-network:
-        ipv4_address: 10.5.0.10
-
-  backend:
-    build: ./backend
-    container_name: advanced-devops-project_backend_1
-    restart: always
-    depends_on:
-      - db
-    networks:
-      devops-network:
-        ipv4_address: 10.5.0.6
-
+  # Frontend Service (Port 80 internally)
   frontend:
     build: ./frontend
-    container_name: advanced-devops-project_frontend_1
-    restart: always
+    restart: on-failure # Requirement: Restart policies
     networks:
-      devops-network:
-        ipv4_address: 10.5.0.5
+      - devops-network
 
+  # Backend Service (Port 3000 internally)
+  backend:
+    build: ./backend
+    restart: on-failure
+    env_file: .env # Requirement: Env variables
+    depends_on:
+      db:
+        condition: service_healthy # Requirement: Healthcheck dependency
+    networks:
+      - devops-network
+
+  # Database Service (MySQL 8.0)
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+    volumes:
+      - db_data:/var/lib/mysql # Requirement: Named volumes
+    healthcheck: # Requirement: Healthchecks
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      timeout: 10s
+      retries: 5
+    networks:
+      - devops-network
+
+  # Nginx Reverse Proxy (The Gateway)
   nginx:
-    build: ./nginx
-    container_name: advanced-devops-project_nginx_1
+    build: ./nginx # Build from your custom Dockerfile
     ports:
-      - '8080:80'
+      - "8080:80" # Port 8080 used to avoid host port 80 conflicts
     depends_on:
       - frontend
       - backend
     networks:
-      devops-network:
-        ipv4_address: 10.5.0.7
+      - devops-network
 
+# Requirement: Custom Docker Network
 networks:
   devops-network:
     driver: bridge
-    ipam:
-      config:
-        - subnet: 10.5.0.0/24
 
-# THIS WAS MISSING AND CAUSED YOUR ERROR:
+# Requirement: Data Persistence
 volumes:
   db_data:
