@@ -1,60 +1,91 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <title>Welcome Portal | DevOps Project</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced DevOps Project</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-    <div class="card">
-        <div id="input-screen">
-            <h1>DevOps Portal</h1>
-            <p>Enter your name to join the database</p>
-            <form id="nameForm">
-                <input type="text" id="userName" placeholder="Your Name" required>
-                <button type="submit">Join Now</button>
+    <div class="container">
+        <h1>🚀 Advanced DevOps Project</h1>
+        <p class="subtitle">Full-Stack App with Docker, Node.js & MySQL</p>
+
+        <div class="card">
+            <h2>Submit Input</h2>
+            <form id="inputForm">
+                <input type="text" id="userInput" placeholder="Enter something..." required />
+                <button type="submit">Submit</button>
             </form>
-            <p id="status" style="color: red; margin-top: 10px;"></p>
+            <div id="responseMsg"></div>
         </div>
 
-        <div id="welcome-screen" style="display: none;">
-            <h1 id="welcome-msg"></h1>
-            <p>Your name has been orchestrated and saved to MySQL.</p>
-            <button onclick="location.reload()">Go Back</button>
+        <div class="card">
+            <h2>📋 Stored Entries</h2>
+            <button onclick="loadEntries()">Refresh Entries</button>
+            <ul id="entriesList"></ul>
         </div>
     </div>
 
     <script>
-        const nameForm = document.getElementById('nameForm');
-        const inputScreen = document.getElementById('input-screen');
-        const welcomeScreen = document.getElementById('welcome-screen');
-        const welcomeMsg = document.getElementById('welcome-msg');
-        const status = document.getElementById('status');
+        const form = document.getElementById('inputForm');
+        const responseMsg = document.getElementById('responseMsg');
+        const entriesList = document.getElementById('entriesList');
 
-        nameForm.onsubmit = async (e) => {
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const name = document.getElementById('userName').value;
+            const input = document.getElementById('userInput').value;
 
             try {
-                // Route through Nginx proxy to Backend
                 const res = await fetch('/api/v1/process', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ input: name })
+                    body: JSON.stringify({ input })
                 });
-                
+                const data = await res.json();
                 if (res.ok) {
-                    // Logic: Switch pages on success
-                    welcomeMsg.innerText = `Welcome, ${name}!`;
-                    inputScreen.style.display = 'none';
-                    welcomeScreen.style.display = 'block';
+                    responseMsg.textContent = '✅ Submitted successfully!';
+                    responseMsg.style.color = '#4ade80';
+                    document.getElementById('userInput').value = '';
+                    loadEntries();
                 } else {
-                    status.innerText = "Error: Could not save to Database.";
+                    responseMsg.textContent = '❌ Error: ' + (data.error || 'Unknown error');
+                    responseMsg.style.color = '#f87171';
                 }
             } catch (err) {
-                status.innerText = "Backend Connection: FAILED";
+                responseMsg.textContent = '❌ Network error: ' + err.message;
+                responseMsg.style.color = '#f87171';
             }
-        };
+        });
+
+        async function loadEntries() {
+            try {
+                const res = await fetch('/api/v1/entries');
+                const data = await res.json();
+                entriesList.innerHTML = '';
+                if (!res.ok) {
+                    entriesList.innerHTML = `<li>❌ Error: ${data.error || res.statusText}</li>`;
+                    return;
+                }
+                if (!Array.isArray(data) || data.length === 0) {
+                    entriesList.innerHTML = '<li>No entries yet.</li>';
+                } else {
+                    data.forEach(entry => {
+                        const li = document.createElement('li');
+                        li.textContent = `[${new Date(entry.created_at).toLocaleString()}] ${entry.content}`;
+                        entriesList.appendChild(li);
+                    });
+                }
+            } catch (err) {
+                entriesList.innerHTML = `<li>❌ Network error: ${err.message}</li>`;
+            }
+        }
+
+        // Load entries on page load
+        loadEntries();
     </script>
 </body>
+
 </html>

@@ -1,21 +1,25 @@
-version: '3.8'
-
 services:
-  # Frontend Service (Port 80 internally)
+  # Frontend Service (serves static files via nginx)
   frontend:
     build: ./frontend
-    restart: on-failure # Requirement: Restart policies
+    restart: always
     networks:
       - devops-network
 
   # Backend Service (Port 3000 internally)
   backend:
     build: ./backend
-    restart: on-failure
-    env_file: .env # Requirement: Env variables
+    restart: always
+    env_file:
+      - .env
+    # environment:
+    #   - MYSQL_DATABASE=${MYSQL_DATABASE}
+    #   - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    #   - MYSQL_USER=${MYSQL_USER}
+    #   - DB_HOST=db
     depends_on:
       db:
-        condition: service_healthy # Requirement: Healthcheck dependency
+        condition: service_healthy
     networks:
       - devops-network
 
@@ -23,34 +27,43 @@ services:
   db:
     image: mysql:8.0
     restart: always
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
+    env_file:
+      - .env
+    # environment:
+    #   - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+    #   - MYSQL_DATABASE=${MYSQL_DATABASE}
+    #   - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    #   - MYSQL_USER=${MYSQL_USER}
     volumes:
-      - db_data:/var/lib/mysql # Requirement: Named volumes
-    healthcheck: # Requirement: Healthchecks
-      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}" ]
+      interval: 10s
       timeout: 10s
       retries: 5
+      start_period: 30s
     networks:
       - devops-network
 
   # Nginx Reverse Proxy (The Gateway)
   nginx:
-    build: ./nginx # Build from your custom Dockerfile
+    image: nginx:alpine
+    container_name: nginx
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
-      - "8080:80" # Port 8080 used to avoid host port 80 conflicts
+      - "8080:80"
     depends_on:
       - frontend
       - backend
     networks:
       - devops-network
 
-# Requirement: Custom Docker Network
+# Custom Docker Network
 networks:
   devops-network:
     driver: bridge
 
-# Requirement: Data Persistence
+# Data Persistence
 volumes:
   db_data:
